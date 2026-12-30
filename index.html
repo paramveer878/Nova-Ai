@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Nova — Your AI Assistant</title>
+  <meta name="description" content="Nova is a fast, friendly AI assistant. Chat about ideas, code, writing, and plans — in a clean, private workspace that runs right in your browser." />
+  <meta name="theme-color" content="#07070f" />
+  <meta property="og:title" content="Nova — Your AI Assistant" />
+  <meta property="og:description" content="A fast, friendly AI assistant for ideas, code, writing, and plans." />
+  <meta property="og:type" content="website" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%238b7bff'/%3E%3Cstop offset='1' stop-color='%233dd6f5'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='16' fill='%230b0c18'/%3E%3Cpath d='M32 10c2.8 11 8 16.2 19 19-11 2.8-16.2 8-19 19-2.8-11-8-16.2-19-19 11-2.8 16.2-8 19-19z' fill='url(%23g)'/%3E%3C/svg%3E" />
+
+  <script>
+    // Apply saved theme before first paint (prevents flash).
+    (function () {
+      try {
+        var s = JSON.parse(localStorage.getItem('nova.settings.v1') || '{}');
+        document.documentElement.dataset.theme = s && s.theme === 'light' ? 'light' : 'dark';
+      } catch (e) {}
+    })();
+  </script>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Sora:wght@500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app" id="app">
+    <!-- Ambient background -->
+    <div class="bg-aurora" aria-hidden="true">
+      <span class="orb orb-1"></span>
+      <span class="orb orb-2"></span>
+      <span class="orb orb-3"></span>
+      <span class="bg-grid"></span>
+    </div>
+
+    <div class="sidebar-scrim" id="sidebarScrim"></div>
+
+    <!-- Sidebar -->
+    <aside class="sidebar" id="sidebar" aria-label="Chats and settings">
+      <div class="sidebar-head">
+        <a class="brand" href="#" id="brandLink" aria-label="Nova home">
+          <span class="brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.2c.9 4.9 4 8 8.9 8.9-4.9.9-8 4-8.9 8.9-.9-4.9-4-8-8.9-8.9 4.9-.9 8-4 8.9-8.9Z"/></svg>
+          </span>
+          <span class="brand-name">Nova<span class="brand-dot">.</span></span>
+        </a>
+        <button class="icon-btn sidebar-close" id="sidebarClose" type="button" aria-label="Close sidebar">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+        </button>
+      </div>
+
+      <button class="new-chat-btn" id="newChatBtn" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+        <span>New chat</span>
+      </button>
+
+      <div class="sidebar-label">Recent chats</div>
+      <nav class="chat-list" id="chatList" aria-label="Conversation history"></nav>
+
+      <div class="sidebar-foot">
+        <button class="settings-btn" id="openSettingsBtn" type="button">
+          <span class="settings-btn-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h9M18 7h2M4 17h2M11 17h9"/><circle cx="15.5" cy="7" r="2.4"/><circle cx="8.5" cy="17" r="2.4"/></svg>
+          </span>
+          <span class="settings-btn-text">
+            <strong>Settings</strong>
+            <small id="settingsSub">Demo mode</small>
+          </span>
+          <svg class="settings-btn-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
+        </button>
+      </div>
+    </aside>
+
+    <!-- Main -->
+    <main class="main">
+      <header class="topbar">
+        <button class="icon-btn menu-btn" id="menuBtn" type="button" aria-label="Open sidebar" aria-controls="sidebar" aria-expanded="false">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+        </button>
+
+        <div class="topbar-title">
+          <h1 id="chatTitle">New chat</h1>
+          <span class="mode-badge" id="modeBadge" data-mode="demo" title="Current AI mode">
+            <span class="mode-dot" aria-hidden="true"></span>
+            <span id="modeLabel">Demo mode</span>
+          </span>
+        </div>
+
+        <div class="topbar-actions">
+          <button class="icon-btn topbar-new" id="newChatTopBtn" type="button" aria-label="New chat" title="New chat">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+          </button>
+          <button class="icon-btn" id="themeBtn" type="button" aria-label="Switch to light theme" title="Toggle light / dark theme">
+            <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2.5V5M12 19v2.5M4.6 4.6l1.8 1.8M17.6 17.6l1.8 1.8M2.5 12H5M19 12h2.5M4.6 19.4l1.8-1.8M17.6 6.4l1.8-1.8"/></svg>
+            <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M20.5 14.2A8.5 8.5 0 1 1 9.8 3.5a7 7 0 0 0 10.7 10.7Z"/></svg>
+          </button>
+        </div>
+      </header>
+
+      <section class="chat-scroll" id="chatScroll" aria-label="Conversation">
+        <div class="chat-inner">
+          <!-- Welcome / empty state -->
+          <div class="welcome" id="welcome">
+            <div class="welcome-mark" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.2c.9 4.9 4 8 8.9 8.9-4.9.9-8 4-8.9 8.9-.9-4.9-4-8-8.9-8.9 4.9-.9 8-4 8.9-8.9Z"/></svg>
+            </div>
+            <p class="welcome-eyebrow">Your personal AI assistant</p>
+            <h2 class="welcome-title">Hi, I'm <span class="grad-text">Nova</span>.</h2>
+            <p class="welcome-sub">Ask me anything — explain tricky ideas, write something fun, debug code, or plan your week.</p>
+
+            <div class="suggestions" id="suggestions">
+              <button class="suggestion" type="button" data-prompt="Explain how rainbows form like I'm 10 years old.">
+                <span class="suggestion-icon" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.8 10.6c.6.5.8 1.1.8 1.9h6c0-.8.2-1.4.8-1.9A6 6 0 0 0 12 3Z"/></svg>
+                </span>
+                <span class="suggestion-text">
+                  <strong>Explain like I'm 10</strong>
+                  <small>How do rainbows form?</small>
+                </span>
+              </button>
+              <button class="suggestion" type="button" data-prompt="Write a short, funny poem about a cat who runs a coffee shop.">
+                <span class="suggestion-icon" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+                </span>
+                <span class="suggestion-text">
+                  <strong>Write something fun</strong>
+                  <small>A poem about a café cat</small>
+                </span>
+              </button>
+              <button class="suggestion" type="button" data-prompt="Write a JavaScript function that checks if a string is a palindrome, and explain how it works.">
+                <span class="suggestion-icon" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 7l-5 5 5 5M16 7l5 5-5 5M13.5 4l-3 16"/></svg>
+                </span>
+                <span class="suggestion-text">
+                  <strong>Help me code</strong>
+                  <small>A palindrome checker in JS</small>
+                </span>
+              </button>
+              <button class="suggestion" type="button" data-prompt="Help me plan a productive week with 3 clear priorities and a simple daily routine.">
+                <span class="suggestion-icon" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M8 3v4M16 3v4M3 10h18"/></svg>
+                </span>
+                <span class="suggestion-text">
+                  <strong>Plan my week</strong>
+                  <small>3 priorities + a routine</small>
+                </span>
+              </button>
+            </div>
+
+            <p class="welcome-note" id="welcomeNote">
+              You're in <strong>Demo mode</strong> — replies are sample text.
+              <button class="link-btn" id="welcomeKeyBtn" type="button">Add a free API key</button>
+              to chat for real.
+            </p>
+          </div>
+
+          <!-- Messages -->
+          <div class="messages" id="messages" role="log" aria-live="polite" aria-label="Chat messages"></div>
+        </div>
+      </section>
+
+      <footer class="composer-wrap">
+        <form class="composer" id="composer" autocomplete="off">
+          <textarea id="input" rows="1" placeholder="Message Nova…" maxlength="4000" aria-label="Message Nova"></textarea>
+          <button type="submit" class="send-btn" id="sendBtn" type="submit" aria-label="Send message" title="Send (Enter)" disabled>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg>
+          </button>
+          <button type="button" class="send-btn stop-btn" id="stopBtn" aria-label="Stop generating" title="Stop generating" hidden>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="7" width="10" height="10" rx="1.8" fill="currentColor"/></svg>
+          </button>
+        </form>
+        <p class="composer-hint">
+          <span><kbd>Enter</kbd> to send · <kbd>Shift</kbd> + <kbd>Enter</kbd> for a new line</span>
+          <span class="hint-right">Nova can make mistakes — double-check important info.</span>
+        </p>
+      </footer>
+    </main>
+  </div>
+
+  <!-- Settings modal -->
+  <div class="modal-backdrop" id="settingsModal" hidden>
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+      <div class="modal-head">
+        <div>
+          <p class="modal-eyebrow">Preferences</p>
+          <h2 id="settingsTitle">Settings</h2>
+        </div>
+        <button class="icon-btn" id="closeSettingsBtn" type="button" aria-label="Close settings">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+        </button>
+      </div>
+
+      <form id="settingsForm" class="settings-form" novalidate>
+        <fieldset class="provider-group">
+          <legend>AI provider</legend>
+          <div class="provider-options">
+            <label class="provider-option">
+              <input type="radio" name="provider" value="demo" />
+              <span class="provider-card">
+                <span class="provider-name">Demo mode</span>
+                <small>No key needed — sample replies</small>
+              </span>
+            </label>
+            <label class="provider-option">
+              <input type="radio" name="provider" value="gemini" />
+              <span class="provider-card">
+                <span class="provider-name">Google Gemini</span>
+                <small>Free API key from Google AI Studio</small>
+              </span>
+            </label>
+            <label class="provider-option">
+              <input type="radio" name="provider" value="openrouter" />
+              <span class="provider-card">
+                <span class="provider-name">OpenRouter</span>
+                <small>One key, many models (free ones too)</small>
+              </span>
+            </label>
+            <label class="provider-option" id="serverOption" hidden>
+              <input type="radio" name="provider" value="server" />
+              <span class="provider-card">
+                <span class="provider-name">Server AI</span>
+                <small>Uses this site's secure proxy — no key needed</small>
+              </span>
+            </label>
+          </div>
+        </fieldset>
+
+        <!-- Gemini pane -->
+        <div class="settings-pane" data-pane="gemini" hidden>
+          <div class="field">
+            <label for="geminiKey">Gemini API key</label>
+            <div class="input-with-btn">
+              <input type="password" id="geminiKey" placeholder="AIza…" autocomplete="off" spellcheck="false" />
+              <button type="button" class="reveal-btn" data-reveal="geminiKey" aria-label="Show API key">
+                <svg class="eye-on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>
+                <svg class="eye-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3l18 18M10.6 5.1A10.4 10.4 0 0 1 12 5c6.4 0 10 7 10 7a17.6 17.6 0 0 1-3.2 4.1M6.5 6.8A17.4 17.4 0 0 0 2 12s3.6 7 10 7c1.6 0 3-.4 4.3-1M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg>
+              </button>
+            </div>
+            <p class="field-hint">Get a free key at <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer">aistudio.google.com/apikey</a>. It's saved only in this browser.</p>
+          </div>
+          <div class="field">
+            <label for="geminiModel">Model</label>
+            <input type="text" id="geminiModel" list="geminiModels" placeholder="gemini-flash-latest" spellcheck="false" autocomplete="off" />
+            <datalist id="geminiModels"></datalist>
+          </div>
+        </div>
+
+        <!-- OpenRouter pane -->
+        <div class="settings-pane" data-pane="openrouter" hidden>
+          <div class="field">
+            <label for="openrouterKey">OpenRouter API key</label>
+            <div class="input-with-btn">
+              <input type="password" id="openrouterKey" placeholder="sk-or-v1-…" autocomplete="off" spellcheck="false" />
+              <button type="button" class="reveal-btn" data-reveal="openrouterKey" aria-label="Show API key">
+                <svg class="eye-on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>
+                <svg class="eye-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3l18 18M10.6 5.1A10.4 10.4 0 0 1 12 5c6.4 0 10 7 10 7a17.6 17.6 0 0 1-3.2 4.1M6.5 6.8A17.4 17.4 0 0 0 2 12s3.6 7 10 7c1.6 0 3-.4 4.3-1M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg>
+              </button>
+            </div>
+            <p class="field-hint">Get a key at <a href="https://openrouter.ai/keys" target="_blank" rel="noopener noreferrer">openrouter.ai/keys</a>. Free models allow about 50 requests a day.</p>
+          </div>
+          <div class="field">
+            <label for="openrouterModel">Model</label>
+            <input type="text" id="openrouterModel" list="openrouterModels" placeholder="openrouter/free" spellcheck="false" autocomplete="off" />
+            <datalist id="openrouterModels"></datalist>
+            <p class="field-hint"><code>openrouter/free</code> auto-picks an available free model. Free model names change often — type any model ID from openrouter.ai/models.</p>
+          </div>
+        </div>
+
+        <!-- Server pane -->
+        <div class="settings-pane" data-pane="server" hidden>
+          <p class="server-note" id="serverNote">This site is connected to a secure AI proxy. Just start chatting — no key needed.</p>
+        </div>
+
+        <div class="field">
+          <label for="systemPrompt">Personality &amp; instructions <span class="optional">optional</span></label>
+          <textarea id="systemPrompt" rows="2" maxlength="1000" placeholder="e.g. Reply in short, friendly sentences. Use simple English."></textarea>
+          <p class="field-hint">Tells Nova how to behave. Leave empty to use the default friendly assistant.</p>
+        </div>
+
+        <div class="modal-actions">
+          <button type="button" class="btn-ghost danger" id="clearAllBtn">Delete all chats</button>
+          <button type="submit" class="btn-primary" id="saveSettingsBtn">Save settings</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>

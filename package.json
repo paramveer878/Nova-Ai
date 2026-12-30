@@ -1,0 +1,7 @@
+{
+  "name": "nova-ai",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Nova — a polished AI assistant website that runs on Vercel (static site + Edge proxy)."
+}
